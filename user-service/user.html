@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #eef2f7, #ffffff);
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .page-title {
+            font-weight: 800;
+            font-size: 32px;
+            color: #2b4eff;
+            letter-spacing: 1px;
+        }
+
+        .card {
+            border: none !important;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: #2b4eff !important;
+            color: white;
+            font-weight: bold;
+            padding: 15px;
+            font-size: 18px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px;
+            padding: 10px;
+            border-color: #d8dff1;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: 0 0 0 0.2rem rgba(43, 78, 255, 0.25);
+        }
+
+        .btn-primary {
+            background: #2b4eff;
+            border-radius: 10px;
+            font-weight: 600;
+            padding: 8px 20px;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: #1e36c5;
+        }
+
+        table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        table thead {
+            background-color: #e6ecff;
+            color: #253fc5;
+            font-weight: bold;
+        }
+
+        .badge {
+            background-color: #2b4eff !important;
+        }
+
+        tr {
+            vertical-align: middle;
+        }
+
+        tr:hover {
+            background-color: #f1f4ff;
+            cursor: pointer;
+        }
+
+        #successAlert {
+            background-color: #dce7ff;
+            color: #1e36c5;
+            border: none;
+            border-left: 5px solid #2b4eff;
+        }
+
+        .error-text {
+            font-size: 0.9rem;
+            color: #d32f2f;
+            margin-left: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-5">
+
+        <h2 class="mb-4 text-center page-title">User Management</h2>
+
+        <!-- ALERT SUCCESS -->
+        <div id="successAlert" class="alert d-none fw-bold text-center"></div>
+
+        <!-- FORM -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                Tambah User Baru
+            </div>
+
+            <div class="card-body">
+                <form id="userForm" class="row g-4">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Name</label>
+                        <input id="name" type="text" class="form-control">
+                        <div id="nameError" class="error-text"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input id="email" type="email" class="form-control">
+                        <div id="emailError" class="error-text"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Role</label>
+                        <select id="role" class="form-select">
+                            <option value="">-- Pilih Role --</option>
+                            <option value="customer">Customer</option>
+                            <option value="seller">Seller</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <div id="roleError" class="error-text"></div>
+                    </div>
+
+                    <div class="col-12 d-flex justify-content-center">
+                        <button type="submit" class="btn btn-primary btn-sm px-4">Tambah User</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                Daftar User
+            </div>
+
+            <div class="card-body">
+                <table class="table table-bordered table-hover text-center">
+                    <thead>
+                        <tr>
+                            <th width="60">ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th width="120">Role</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JS (Tidak diubah sama sekali) -->
+    <script>
+        const API_URL = "http://localhost:4000/users";
+
+        function clearErrors() {
+            document.getElementById("nameError").innerText = "";
+            document.getElementById("emailError").innerText = "";
+            document.getElementById("roleError").innerText = "";
+        }
+
+        function showSuccess(message) {
+            const alertBox = document.getElementById("successAlert");
+            alertBox.innerText = message;
+            alertBox.classList.remove("d-none");
+
+            setTimeout(() => {
+                alertBox.classList.add("d-none");
+            }, 3000);
+        }
+
+        async function loadUsers() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+
+            const tbody = document.getElementById('userTableBody');
+            tbody.innerHTML = "";
+
+            data.forEach(user => {
+                tbody.innerHTML += `
+                <tr>
+                    <td>${user.id}</td>
+                    <td class="text-start">${user.name}</td>
+                    <td class="text-start">${user.email}</td>
+                    <td><span class="badge">${user.role}</span></td>
+                </tr>
+            `;
+            });
+        }
+
+        document.getElementById("userForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            clearErrors();
+
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const role = document.getElementById("role").value;
+
+            let hasError = false;
+
+            if (!name) {
+                document.getElementById("nameError").innerText = "Nama wajib diisi.";
+                hasError = true;
+            }
+
+            if (!email) {
+                document.getElementById("emailError").innerText = "Email wajib diisi.";
+                hasError = true;
+            } else if (!email.includes("@")) {
+                document.getElementById("emailError").innerText = "Format email tidak valid.";
+                hasError = true;
+            }
+
+            if (!role) {
+                document.getElementById("roleError").innerText = "Role wajib dipilih.";
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, role })
+            });
+
+            const result = await res.json();
+
+            if (!res.ok) {
+                if (result.message.includes("Email")) {
+                    document.getElementById("emailError").innerText = result.message;
+                } else {
+                    alert(result.message);
+                }
+                return;
+            }
+
+            showSuccess(`User "${name}" berhasil ditambahkan!`);
+            loadUsers();
+            e.target.reset();
+        });
+
+        loadUsers();
+    </script>
+
+</body>
+
+</html>
